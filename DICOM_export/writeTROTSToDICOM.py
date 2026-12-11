@@ -1011,6 +1011,14 @@ for folder in caseFolders:
             doseds.DoseGridScaling = format_number_as_ds(scaling)
             dose_uint16 = (dose / scaling).astype(np.uint16)
             doseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
+            if compress:
+                if int(pydicom.__version_info__[0]) >= 3:
+                    try:
+                        doseds.compress(pydicom.uid.JPEGLSLossless)
+                    except Exception:
+                        doseds.compress(pydicom.uid.RLELossless)
+                else:
+                    doseds.compress(pydicom.uid.RLELossless)
 
             if int(pydicom.__version_info__[0]) >= 3:
                 doseds.save_as(outFolder + 'rtdose.dcm', enforce_file_format = True)
@@ -1078,7 +1086,15 @@ for folder in caseFolders:
                 bdoseds.DoseGridScaling = scaling
                 dose_uint16 = (dose / scaling).astype(np.uint16)
                 bdoseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
-                
+                if compress:
+                    if int(pydicom.__version_info__[0]) >= 3:
+                        try:
+                            bdoseds.compress(pydicom.uid.JPEGLSLossless)
+                        except Exception:
+                            bdoseds.compress(pydicom.uid.RLELossless)
+                    else:
+                        bdoseds.compress(pydicom.uid.RLELossless)
+
                 if int(pydicom.__version_info__[0]) >= 3:
                     bdoseds.save_as(outFolder+'rtdose_beam'+str(beamNumber)+'.dcm', enforce_file_format = True)
                 else:
@@ -1147,6 +1163,14 @@ for folder in caseFolders:
                 cpdoseds.DoseGridScaling = scaling
                 dose_uint16 = (dose / scaling).astype(np.uint16)
                 cpdoseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
+                if compress:
+                    if int(pydicom.__version_info__[0]) >= 3:
+                        try:
+                            cpdoseds.compress(pydicom.uid.JPEGLSLossless)
+                        except Exception:
+                            cpdoseds.compress(pydicom.uid.RLELossless)
+                    else:
+                        cpdoseds.compress(pydicom.uid.RLELossless)
 
                 subfolder_path = os.path.join(outFolder, f"RTDose_Beam{controlPointNumber[0]}_CPs")
                 os.makedirs(subfolder_path, exist_ok=True)
@@ -1223,6 +1247,14 @@ for folder in caseFolders:
                 bsdoseds.DoseGridScaling = scaling
                 dose_uint16 = (dose / scaling).astype(np.uint16)
                 bsdoseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
+                if compress:
+                    if int(pydicom.__version_info__[0]) >= 3:
+                        try:
+                            bsdoseds.compress(pydicom.uid.JPEGLSLossless)
+                        except Exception:
+                            bsdoseds.compress(pydicom.uid.RLELossless)
+                    else:
+                        bsdoseds.compress(pydicom.uid.RLELossless)
                 subfolder_path = os.path.join(outFolder, f"RTDose_Beam{beamSpotNumber[0]}_SPs")
                 os.makedirs(subfolder_path, exist_ok=True)
 
