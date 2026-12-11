@@ -247,7 +247,7 @@ for folder in caseFolders:
         SOPInstanceUID = pydicom.uid.generate_uid()
         meta.MediaStorageSOPClassUID = pydicom.uid.RTStructureSetStorage
         meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-        meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+        meta.TransferSyntaxUID = pydicom.uid.DeflatedExplicitVRLittleEndian if compress else pydicom.uid.ExplicitVRLittleEndian
         rds = Dataset()
         rds.file_meta = meta
 
@@ -410,7 +410,7 @@ for folder in caseFolders:
             meta.MediaStorageSOPClassUID = pydicom.uid.RTIonPlanStorage
 
             meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+            meta.TransferSyntaxUID = pydicom.uid.DeflatedExplicitVRLittleEndian if compress else pydicom.uid.ExplicitVRLittleEndian
 
             rtds = Dataset()
             rtds.file_meta = meta
@@ -955,7 +955,7 @@ for folder in caseFolders:
                 #case b of DICOM C.8.8.3.2
                 doseds.GridFrameOffsetVector = [format_number_as_ds(doseds.ImagePositionPatient[2] + dz * resolution[2])for dz in range(doseds.NumberOfFrames)]
             doseds.PixelSpacing = ds.PixelSpacing
-            doseds.BitsAllocated = ds.BitsAllocated
+            doseds.BitsAllocated = ds.BitsAllocated # if you change to 32, one can no longer use JPEGLS
             doseds.BitsStored = ds.BitsStored
             doseds.HighBit = ds.HighBit
             doseds.PixelRepresentation = 0
