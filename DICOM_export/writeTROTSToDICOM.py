@@ -39,6 +39,7 @@ parser.add_argument("--useRelativeGridOffset",nargs='?',help="Set to True to use
 parser.add_argument("--hideRangeShifter", nargs='?',help="Set to True to remove the physical Range Shifter and change the energy instead based on the water equivalent thickness",default=False)
 parser.add_argument("--MU2NPcalibrationFile",  help="Name of the calibration file. Providing a file enables conversion from Monitor Units to Number of Particles. The format of the file should be a txt with two columns: first one energy, second one scaling factor by which to multiply MU to get number of protons, spaces separated.", default="")
 parser.add_argument("--clipMinHU", nargs='?', help="Whether to clip out-of-field-of-view CT numbers (-1024) to air (-1000)", default=False)
+parser.add_argument("--compress", nargs='?', help="Whether to compress output DICOM files", default=False)
 
 args = parser.parse_args()
 
@@ -93,6 +94,7 @@ def get_MU_to_NP_factor(energy):
     )
 
 
+compress = args.compress if type(args.compress) == bool else args.compress == "True"
 hideRangeShifter = args.hideRangeShifter if type(args.hideRangeShifter) == bool else args.hideRangeShifter == "True"
 useRelativeGridOffset = args.useRelativeGridOffset if type(args.useRelativeGridOffset) == bool else args.useRelativeGridOffset == "True"
 
@@ -225,7 +227,16 @@ for folder in caseFolders:
             pixelData = np.swapaxes(mat['patient']['CT'][:,:,sliceIndex],0,1)
             if args.clipMinHU or (type(args.clipMinHU) == str and args.clipMinHU=='True'):
                 pixelData[pixelData == -1024] = -1000
-            ds.PixelData = np.asarray(pixelData+1024, dtype=np.uint16).tobytes()
+            pixelData_uint = np.clip(pixelData + 1024, 0, 65535)
+            ds.PixelData = pixelData_uint.astype(np.uint16).tobytes()
+            if compress:
+                if int(pydicom.__version_info__[0]) >= 3:
+                    try:
+                        ds.compress(pydicom.uid.JPEGLSLossless)
+                    except Exception:
+                        ds.compress(pydicom.uid.RLELossless)
+                else:
+                    ds.compress(pydicom.uid.RLELossless)
             if int(pydicom.__version_info__[0]) >= 3:
                 ds.save_as(outFolder+'CT_'+str(sliceIndex).zfill(3)+".dcm", enforce_file_format = True)
             else:
