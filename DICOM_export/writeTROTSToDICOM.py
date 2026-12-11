@@ -164,7 +164,7 @@ for folder in caseFolders:
             SOPInstanceUID = pydicom.uid.generate_uid()
             meta.MediaStorageSOPClassUID = pydicom.uid.CTImageStorage
             meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian # calling (if) compress will update it to JPEGLS or RLE. If neither of them were available, one could try here with Deflated also
             ds = Dataset()
             ds.file_meta = meta
 
@@ -899,7 +899,7 @@ for folder in caseFolders:
             SOPInstanceUID = pydicom.uid.generate_uid()
             meta.MediaStorageSOPClassUID = pydicom.uid.RTDoseStorage
             meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian # calling (if) compress will update it to JPEGLS or RLE. If neither of them were available, one could try here with Deflated also
 
             doseds = Dataset()
             doseds.file_meta = meta
