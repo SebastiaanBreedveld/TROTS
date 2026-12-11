@@ -39,6 +39,7 @@ parser.add_argument("--useRelativeGridOffset",nargs='?',help="Set to True to use
 parser.add_argument("--hideRangeShifter", nargs='?',help="Set to True to remove the physical Range Shifter and change the energy instead based on the water equivalent thickness",default=False)
 parser.add_argument("--MU2NPcalibrationFile",  help="Name of the calibration file. Providing a file enables conversion from Monitor Units to Number of Particles. The format of the file should be a txt with two columns: first one energy, second one scaling factor by which to multiply MU to get number of protons, spaces separated.", default="")
 parser.add_argument("--clipMinHU", nargs='?', help="Whether to clip out-of-field-of-view CT numbers (-1024) to air (-1000)", default=False)
+parser.add_argument("--compress", nargs='?', help="Whether to compress output DICOM files", default=False)
 
 args = parser.parse_args()
 
@@ -93,6 +94,7 @@ def get_MU_to_NP_factor(energy):
     )
 
 
+compress = args.compress if type(args.compress) == bool else args.compress == "True"
 hideRangeShifter = args.hideRangeShifter if type(args.hideRangeShifter) == bool else args.hideRangeShifter == "True"
 useRelativeGridOffset = args.useRelativeGridOffset if type(args.useRelativeGridOffset) == bool else args.useRelativeGridOffset == "True"
 
@@ -162,7 +164,7 @@ for folder in caseFolders:
             SOPInstanceUID = pydicom.uid.generate_uid()
             meta.MediaStorageSOPClassUID = pydicom.uid.CTImageStorage
             meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian # calling (if) compress will update it to JPEGLS or RLE. If neither of them were available, one could try here with Deflated also
             ds = Dataset()
             ds.file_meta = meta
 
@@ -220,12 +222,21 @@ for folder in caseFolders:
             ds.RescaleIntercept = "-1024.0"
             ds.RescaleSlope = "1.0"
             ds.RescaleType = "HU"
-            ds.PixelRepresentation = 1
+            ds.PixelRepresentation = 0
 
             pixelData = np.swapaxes(mat['patient']['CT'][:,:,sliceIndex],0,1)
             if args.clipMinHU or (type(args.clipMinHU) == str and args.clipMinHU=='True'):
                 pixelData[pixelData == -1024] = -1000
-            ds.PixelData = np.array(pixelData+1024).tobytes()
+            pixelData_uint = np.clip(pixelData + 1024, 0, 65535)
+            ds.PixelData = pixelData_uint.astype(np.uint16).tobytes()
+            if compress:
+                if int(pydicom.__version_info__[0]) >= 3:
+                    try:
+                        ds.compress(pydicom.uid.JPEGLSLossless)
+                    except Exception:
+                        ds.compress(pydicom.uid.RLELossless)
+                else:
+                    ds.compress(pydicom.uid.RLELossless)
             if int(pydicom.__version_info__[0]) >= 3:
                 ds.save_as(outFolder+'CT_'+str(sliceIndex).zfill(3)+".dcm", enforce_file_format = True)
             else:
@@ -236,7 +247,7 @@ for folder in caseFolders:
         SOPInstanceUID = pydicom.uid.generate_uid()
         meta.MediaStorageSOPClassUID = pydicom.uid.RTStructureSetStorage
         meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-        meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+        meta.TransferSyntaxUID = pydicom.uid.DeflatedExplicitVRLittleEndian if compress else pydicom.uid.ExplicitVRLittleEndian
         rds = Dataset()
         rds.file_meta = meta
 
@@ -399,7 +410,7 @@ for folder in caseFolders:
             meta.MediaStorageSOPClassUID = pydicom.uid.RTIonPlanStorage
 
             meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+            meta.TransferSyntaxUID = pydicom.uid.DeflatedExplicitVRLittleEndian if compress else pydicom.uid.ExplicitVRLittleEndian
 
             rtds = Dataset()
             rtds.file_meta = meta
@@ -888,7 +899,7 @@ for folder in caseFolders:
             SOPInstanceUID = pydicom.uid.generate_uid()
             meta.MediaStorageSOPClassUID = pydicom.uid.RTDoseStorage
             meta.MediaStorageSOPInstanceUID = SOPInstanceUID
-            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+            meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian # calling (if) compress will update it to JPEGLS or RLE. If neither of them were available, one could try here with Deflated also
 
             doseds = Dataset()
             doseds.file_meta = meta
@@ -944,7 +955,7 @@ for folder in caseFolders:
                 #case b of DICOM C.8.8.3.2
                 doseds.GridFrameOffsetVector = [format_number_as_ds(doseds.ImagePositionPatient[2] + dz * resolution[2])for dz in range(doseds.NumberOfFrames)]
             doseds.PixelSpacing = ds.PixelSpacing
-            doseds.BitsAllocated = ds.BitsAllocated
+            doseds.BitsAllocated = ds.BitsAllocated # if you change to 32, one can no longer use JPEGLS
             doseds.BitsStored = ds.BitsStored
             doseds.HighBit = ds.HighBit
             doseds.PixelRepresentation = 0
@@ -1000,6 +1011,14 @@ for folder in caseFolders:
             doseds.DoseGridScaling = format_number_as_ds(scaling)
             dose_uint16 = (dose / scaling).astype(np.uint16)
             doseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
+            if compress:
+                if int(pydicom.__version_info__[0]) >= 3:
+                    try:
+                        doseds.compress(pydicom.uid.JPEGLSLossless)
+                    except Exception:
+                        doseds.compress(pydicom.uid.RLELossless)
+                else:
+                    doseds.compress(pydicom.uid.RLELossless)
 
             if int(pydicom.__version_info__[0]) >= 3:
                 doseds.save_as(outFolder + 'rtdose.dcm', enforce_file_format = True)
@@ -1067,7 +1086,15 @@ for folder in caseFolders:
                 bdoseds.DoseGridScaling = scaling
                 dose_uint16 = (dose / scaling).astype(np.uint16)
                 bdoseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
-                
+                if compress:
+                    if int(pydicom.__version_info__[0]) >= 3:
+                        try:
+                            bdoseds.compress(pydicom.uid.JPEGLSLossless)
+                        except Exception:
+                            bdoseds.compress(pydicom.uid.RLELossless)
+                    else:
+                        bdoseds.compress(pydicom.uid.RLELossless)
+
                 if int(pydicom.__version_info__[0]) >= 3:
                     bdoseds.save_as(outFolder+'rtdose_beam'+str(beamNumber)+'.dcm', enforce_file_format = True)
                 else:
@@ -1136,6 +1163,14 @@ for folder in caseFolders:
                 cpdoseds.DoseGridScaling = scaling
                 dose_uint16 = (dose / scaling).astype(np.uint16)
                 cpdoseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
+                if compress:
+                    if int(pydicom.__version_info__[0]) >= 3:
+                        try:
+                            cpdoseds.compress(pydicom.uid.JPEGLSLossless)
+                        except Exception:
+                            cpdoseds.compress(pydicom.uid.RLELossless)
+                    else:
+                        cpdoseds.compress(pydicom.uid.RLELossless)
 
                 subfolder_path = os.path.join(outFolder, f"RTDose_Beam{controlPointNumber[0]}_CPs")
                 os.makedirs(subfolder_path, exist_ok=True)
@@ -1212,6 +1247,14 @@ for folder in caseFolders:
                 bsdoseds.DoseGridScaling = scaling
                 dose_uint16 = (dose / scaling).astype(np.uint16)
                 bsdoseds.PixelData = np.swapaxes(dose_uint16, 2, 0).flatten().tobytes()
+                if compress:
+                    if int(pydicom.__version_info__[0]) >= 3:
+                        try:
+                            bsdoseds.compress(pydicom.uid.JPEGLSLossless)
+                        except Exception:
+                            bsdoseds.compress(pydicom.uid.RLELossless)
+                    else:
+                        bsdoseds.compress(pydicom.uid.RLELossless)
                 subfolder_path = os.path.join(outFolder, f"RTDose_Beam{beamSpotNumber[0]}_SPs")
                 os.makedirs(subfolder_path, exist_ok=True)
 
