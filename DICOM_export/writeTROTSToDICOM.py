@@ -220,12 +220,12 @@ for folder in caseFolders:
             ds.RescaleIntercept = "-1024.0"
             ds.RescaleSlope = "1.0"
             ds.RescaleType = "HU"
-            ds.PixelRepresentation = 1
+            ds.PixelRepresentation = 0
 
             pixelData = np.swapaxes(mat['patient']['CT'][:,:,sliceIndex],0,1)
             if args.clipMinHU or (type(args.clipMinHU) == str and args.clipMinHU=='True'):
                 pixelData[pixelData == -1024] = -1000
-            ds.PixelData = np.array(pixelData+1024).tobytes()
+            ds.PixelData = np.asarray(pixelData+1024, dtype=np.uint16).tobytes()
             if int(pydicom.__version_info__[0]) >= 3:
                 ds.save_as(outFolder+'CT_'+str(sliceIndex).zfill(3)+".dcm", enforce_file_format = True)
             else:
