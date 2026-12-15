@@ -10,7 +10,7 @@ That script must have been compiled with the following arguments:
 --rtdose True 
 --keyHole True
 --hideRangeShifter False 
---snoutPosition 400
+--snoutPosition 40
 --DoseBoxLikeCT True
 --clipMinHU True
 --DoseControlPoints [((BeamNumber_i,ControlPoint_i))] (use the external 'print_all_CP_SP.py' in order to print the list ({beam_number},{cp_id})) 
