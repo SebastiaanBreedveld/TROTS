@@ -16,6 +16,8 @@ That script must have been compiled with the following arguments:
 --DoseControlPoints [((BeamNumber_i,ControlPoint_i))] (use the external 'print_all_CP_SP.py' in order to print the list ({beam_number},{cp_id})) 
 #optional if wanting to compare spot by spot:
 --DoseBeamSpots [(BeamNumber_i,ControlPoint_i,BeamSpotNumber_i), ...] (use the external 'print_all_CP_SP.py' in order to print the list ({beam_number},{cp_id},{sp_id}) by setting --printSP True)
+#optional if wanting to compress output
+--compress True
 ```
 
 ## Script generate_scripts.py
