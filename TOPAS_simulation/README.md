@@ -6,13 +6,18 @@ These scripts are intended to run once the writeTROTStoDICOM.py file has been fu
 That script must have been compiled with the following arguments:
 
 ```python
---TreatmentMachineName RBE:1.1 
+--TreatmentMachineName PBS:trots_beam_model.table # With this format the trots_beam_model.table file should be placed in the directory you wish to run the topas simulation from
 --rtdose True 
---hideRangeShifter True 
+--keyHole True
+--hideRangeShifter False 
+--snoutPosition 40
 --DoseBoxLikeCT True
+--clipMinHU True
 --DoseControlPoints [((BeamNumber_i,ControlPoint_i))] (use the external 'print_all_CP_SP.py' in order to print the list ({beam_number},{cp_id})) 
 #optional if wanting to compare spot by spot:
 --DoseBeamSpots [(BeamNumber_i,ControlPoint_i,BeamSpotNumber_i), ...] (use the external 'print_all_CP_SP.py' in order to print the list ({beam_number},{cp_id},{sp_id}) by setting --printSP True)
+#optional if wanting to compress output
+--compress True
 ```
 
 ## Script generate_scripts.py

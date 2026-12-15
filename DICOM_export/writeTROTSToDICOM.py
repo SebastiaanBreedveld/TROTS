@@ -40,6 +40,7 @@ parser.add_argument("--hideRangeShifter", nargs='?',help="Set to True to remove 
 parser.add_argument("--MU2NPcalibrationFile",  help="Name of the calibration file. Providing a file enables conversion from Monitor Units to Number of Particles. The format of the file should be a txt with two columns: first one energy, second one scaling factor by which to multiply MU to get number of protons, spaces separated.", default="")
 parser.add_argument("--clipMinHU", nargs='?', help="Whether to clip out-of-field-of-view CT numbers (-1024) to air (-1000)", default=False)
 parser.add_argument("--compress", nargs='?', help="Whether to compress output DICOM files", default=False)
+parser.add_argument("--snoutPosition", nargs='?', type=float, help="The snout position in cm to be saved in the DICOMs", default=0.0)
 
 args = parser.parse_args()
 
@@ -780,7 +781,7 @@ for folder in caseFolders:
                         if icpoi.PatientSupportAngle > 180: # move it to +/-180
                             icpoi.PatientSupportAngle -= 360
                         icpoi.GantryAngle = 360 - icpoi.GantryAngle
-                    icpoi.SnoutPosition = 0 # or None if you remove the optional SnoutSequence
+                    icpoi.SnoutPosition = args.snoutPosition * 1e-1 # dicom entry must be in mm
                     icpoi.ScanSpotTuneID = args.tuneID
                     if args.MU2NPcalibrationFile:
                         icpoi.NumberOfScanSpotPositions = len(controlpointinfo["NP"])
