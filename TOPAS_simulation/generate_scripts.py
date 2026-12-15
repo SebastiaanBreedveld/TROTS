@@ -229,7 +229,7 @@ for patient_folder in os.listdir(args.inputPath):
 
 ###############################################################################
 # The spot calibration values for this table were generated using MIMOSA and running the 
-# bash script /home/declan/projects/mimosa/tests/dicom_tests/calibrate_trots_energy.sh
+# bash script tests/dicom_tests/calibrate_trots_energy.sh
 # TODO: Add link to MIMOSA once it is public
                     trots_beam_model="""
 [geometry]
