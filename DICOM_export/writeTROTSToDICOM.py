@@ -781,7 +781,7 @@ for folder in caseFolders:
                         if icpoi.PatientSupportAngle > 180: # move it to +/-180
                             icpoi.PatientSupportAngle -= 360
                         icpoi.GantryAngle = 360 - icpoi.GantryAngle
-                    icpoi.SnoutPosition = args.snoutPosition * 1e-1 # dicom entry must be in mm
+                    icpoi.SnoutPosition = args.snoutPosition * 1e1 # dicom entry must be in mm
                     icpoi.ScanSpotTuneID = args.tuneID
                     if args.MU2NPcalibrationFile:
                         icpoi.NumberOfScanSpotPositions = len(controlpointinfo["NP"])
